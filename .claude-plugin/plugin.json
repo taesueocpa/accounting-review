@@ -1,6 +1,6 @@
 {
   "name": "accounting-review",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Accounting review skill for K-IFRS and K-GAAP (일반기업회계기준). Retrieves standard paragraphs and 3,669 official Q&A from mykifrs and FSS/FSC supervisory material from myfss, identifies the accounting issues in a contract or a described transaction, and writes a review memo (회계검토의견서) in Korean. Facts are cited by clause number when a contract is provided and by the user's statements otherwise. Modes: scan (issue map) and memo (five-stage pipeline).",
   "author": {
     "name": "eocpa.kr",
