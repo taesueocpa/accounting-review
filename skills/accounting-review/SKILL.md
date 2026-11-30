@@ -1,188 +1,140 @@
 ---
 name: accounting-review
-description: 계약서 또는 거래·사건을 K-IFRS·일반기업회계기준에 대입해 회계이슈를 식별하고 근거 기반 검토의견서를 작성한다. mykifrs MCP로 기준서 문단·질의회신을, myfss MCP로 감독당국 지적사례·감독지침을 실시간 조회한다. 계약서가 있으면 조항 번호로, 없으면 사용자가 설명한 사실관계로 검토한다. 매출·공급·도급의 수익인식, 임대차·설비사용의 리스, 외주개발·라이선스의 무형자산, 보증·PF보증의 충당부채, M&A의 사업결합은 물론 유상증자·감자·자기주식 같은 자본거래, 지분 취득·처분과 지배력 변동, 자산 처분·폐기·손상, 차입·사채·전환사채, 외화환산, 정부보조금, 주식기준보상, 오류수정·회계정책 변경까지 거래 단위 회계판단 전반에 사용한다. "이 계약 회계처리 어떻게 해?", "수익인식 시점 언제야?", "리스로 봐야 하나?", "이 거래 회계처리 어떻게 하지?", "자본으로 봐야 하나 부채로 봐야 하나?", "지배력을 잃은 건가?", "손상징후로 볼 수 있나?", "이거 오류수정이야 추정변경이야?" 같은 질문에 트리거한다. 재무제표 분석·비율 계산, 감사절차 설계, 세무신고 실무에는 트리거하지 않는다.
-argument-hint: "[scan|memo] <계약서 경로 또는 거래 상황 설명>"
+description: Review a contract or a described transaction under K-IFRS or K-GAAP (일반기업회계기준), identify the accounting issues, and write a review memo (회계검토의견서) in Korean that cites standard paragraphs, official Q&A, and supervisory material retrieved from the mykifrs and myfss MCP servers. Works from clause numbers with a contract and from the stated facts without one. Use for any transaction-level accounting judgment, such as revenue recognition, leases, licensing and outsourced development, provisions and guarantees, business combinations, capital transactions, changes in ownership and control, asset disposal and impairment, borrowings and convertible bonds, foreign currency, government grants, share-based payment, and error corrections or policy changes. Trigger on questions like "이 계약 회계처리 어떻게 해?", "수익인식 시점 언제야?", "리스로 봐야 하나?", "이 거래 회계처리 어떻게 하지?", "자본으로 봐야 하나 부채로 봐야 하나?", "지배력을 잃은 건가?", "손상징후로 볼 수 있나?", "이거 오류수정이야 추정변경이야?". Not for financial statement analysis, ratio calculation, audit procedure design, or tax filing.
+argument-hint: "[scan|memo] <contract path or description of the transaction>"
 ---
 
-# 회계검토 (accounting-review)
+# Accounting review
 
-계약서 또는 거래 상황을 받아 **mykifrs**(K-IFRS·일반기업회계기준 본문 + 질의회신 3,669건)와
-**myfss**(금감원·금융위 감독지침·심사감리 지적사례)로 근거를 조회하고, 회계이슈별
-판단과 회계처리 제안을 담은 검토의견서를 작성한다.
+Given a contract or a description of a transaction or event, identify the accounting issues under K-IFRS or K-GAAP (일반기업회계기준) and produce an issue map (`scan`) or an accounting review memo, 회계검토의견서 (`memo`). Evidence is retrieved from **mykifrs** (paragraph-level K-IFRS and K-GAAP text and 3,669 official Q&A) and **myfss** (FSS and FSC supervisory guidance and audit review findings).
 
-사용자 입력: $ARGUMENTS
+User input: $ARGUMENTS
 
-## 0. 준비
+> **The contract text or the user's statements are the facts under review.** The paragraphs and Q&A retrieved from mykifrs are the source of truth. Do not supply an accounting judgment, a paragraph number, or a Q&A number from memory.
 
-- **파일 확인**: 이 SKILL.md와 같은 폴더의 `references/`에 단계별 지침이,
-  `references/checklists/`에 기준서별 쟁점 체크리스트와 라우팅이 있다. 아래에서 "references/…"는
-  항상 이 스킬 폴더 기준 **절대경로로 풀어서** 사용한다(서브에이전트에 넘길 때 특히).
-- **MCP 확인 — 존재가 아니라 호출로 확인한다.** 도구가 목록에 보여도 토큰 없이 등록돼
-  있으면 호출이 401로 깨진다(`.mcp.json`은 토큰 없는 디스커버리용 등록이다). 존재만 보고
-  출발하면 [2] Evidence에서 전부 실패한다. 검토를 시작하기 전에 **실제 호출 한 번씩**을
-  보낸다 — 계약 내용이 들어가지 않는 목록 조회로 한다.
-  - `mcp__mykifrs__list_standards` — 도구가 없거나 호출이 실패하면 **검토를 시작하지 않는다.**
-    기준서 원문 없이 회계판단을 자체 지식으로 만들지 않는다. 실패 메시지를 그대로 보이고
-    토큰 등록 방법(README 「설치」)을 안내한 뒤 종료한다.
-  - `mcp__myfss__list_tags` — 없거나 실패하면 **진행하되** 검토의견서의 「감독 관점」 절을
-    "미수행(감독자료 조회 미연결)"으로 표기한다. 없는 것을 있는 것처럼 채우지 않는다.
-  - 두 호출은 **병렬로, 검토당 한 번만** 한다. 재질문 뒤 2라운드에서는 다시 하지 않는다.
-- **기밀 규율**: 계약 당사자명·금액·조항 원문을 **검색어에 넣지 않는다.** 검색어는 회계
-  용어로만 구성한다(서버가 검색어를 사용량 로그에 남긴다). 계약 내용은 로컬 컨텍스트에만 둔다.
+> **Contract content is confidential.** Party names, amounts, and clause text never go into a search query, because the servers log queries. Build queries from accounting terms only and keep contract content in the local context.
 
-## 1. 모드와 경로 결정
+`references/` holds one guide per stage. `references/checklists/` holds the issue checklist for each standard (in Korean) and the routing table. Resolve every `references/...` path below to an absolute path under this skill's folder before using it, in particular when passing it to a subagent. Everything shown to the user is written in Korean.
 
-**모드**는 검토의 깊이다.
+## Step 1: Check the MCP servers
 
-| 모드 | 언제 | 무엇 |
+Confirm each server with a real call, not by the presence of its tools. `.mcp.json` registers the servers without a token for discovery, so a tool can be listed and still return 401. Use the listing calls below, which carry no contract content, and send them in parallel. Run the check once per review. Do not repeat it after a clarification round.
+
+| Server | Call (default tool name) | If no registration of the server answers |
 |---|---|---|
-| **scan** (기본) | 처음 받은 계약·거래, 쟁점 지도가 먼저 필요할 때 | 사실 정리 → 쟁점 지도 → 앵커 문단·관련 회신 확인 → 되묻기. 출력 형식은 `references/scan-output.md`. 2~4분 |
-| **memo** | 쟁점이 정해졌거나 사용자가 검토의견서를 요구할 때 | 5단계 전체 파이프라인. 10분 이상 |
+| mykifrs | `list_standards` (`mcp__mykifrs__list_standards`) | Stop. Show the error message as received, point to the token setup in the README (Installation), and end. No accounting judgment is formed without the text of the standards. |
+| myfss | `list_tags` (`mcp__myfss__list_tags`) | Continue. Write the supervisory section of the memo (「감독 관점」) as "미수행(감독자료 조회 미연결)". Do not fill it from memory. |
 
-- 인자 첫 단어가 `scan`/`memo`면 그 모드로 확정하고 나머지를 입력으로 본다.
-- 지정이 없으면 scan으로 시작하고, 말미에 "memo 모드로 검토의견서를 작성할까요"를 붙인다.
+A server can be registered more than once, and the tool prefix differs when it is registered through the plugin or as a connector. If the default call fails, look for the same tool under another prefix and call it once. A registration whose call succeeds satisfies the check, and that registration is used for the rest of the review.
 
-**경로**는 사실의 출처다. 모드와 독립이며 입력을 보고 정한다.
+## Step 2: Select the mode and the path
 
-| 입력 | 경로 | [0] 단계 지침 |
+The mode sets the depth of the review.
+
+| Mode | When | What it does |
 |---|---|---|
-| 계약서 파일(`.hwp`·`.hwpx`·`.pdf`·`.docx`·`.md`·`.txt`) | **계약서** | `references/intake.md` |
-| 계약서 원문을 대화에 붙여넣음 | **계약서** | `references/intake.md` |
-| 계약·거래·사건을 말로 설명 | **사례** | `references/case-intake.md` |
-| 검토 대상이 없음(일반 질의) | — | 무엇을 검토할지 되묻는다 |
+| `scan` (default) | A contract or transaction seen for the first time, where the issue map is needed first | Fact sheet, issue map, confirmation of anchor paragraphs and related Q&A, clarifying questions. Output format in `references/scan-output.md`. 2 to 4 minutes |
+| `memo` | The issues are settled, or the user asks for a memo | The full five-stage pipeline. 10 minutes or more |
 
-- 판정 기준은 파일의 유무가 아니라 **조항 번호를 달아 인용할 원문이 있는가**다.
-- **계약서가 없다고 검토를 거절하지 않는다.** 계약이 배경에 있어도 원문이 없으면 사례
-  경로로 간다 — 진술이 사실의 앵커가 된다. 다만 **특정 조항의 문언이 결론을 가르는 쟁점**
-  이면 그 조항만 그대로 옮겨 달라고 요청한다(계약서 전체를 요구하지 않는다).
-- `.hwp`·`.hwpx`·`.pdf`·`.docx`는 `scripts/to-markdown.mjs`로 변환한 뒤 읽는다.
+- If the first word of the argument is `scan` or `memo`, use that mode and treat the rest as the input.
+- Otherwise run `scan` and close with the offer "memo 모드로 검토의견서를 작성할까요?".
 
-## 2. 파이프라인
+The path is the source of the facts. It is independent of the mode and follows from the input.
 
-```
-계약서 또는 거래 상황
-  → [0] Intake        계약서 경로 → intake.md      (팩트시트 — 조항이 앵커)
-                      사례 경로   → case-intake.md (사실시트 — 진술이 앵커)
-                      공통: 관점·회계기준·보고기간 확정 (사례는 별도/연결도)
-      ├─ clarification_needed.required = true
-      │    → 재질문을 그대로 전달하고 종료 (검색 시작 금지)
-      └─ false
-           → [1] Issue Mapping   계약 유형·사건 유형 분류 → 체크리스트 대입 → 쟁점 + 앵커 키
-           → [2] Evidence        get_paragraph(앵커) → related_qnas → get_qna → myfss
-           → [3] Evidence Check  강도·충돌·공백 판정, 보충검색 지시 (최대 1회)
-           → [4] Memo            검토의견서 작성
-  → 결과를 그대로 사용자에게 전달
-```
+| Input | Path | Stage 0 guide |
+|---|---|---|
+| Contract file (`.hwp`, `.hwpx`, `.pdf`, `.docx`, `.md`, `.txt`) | contract | `references/intake.md` |
+| Contract text pasted into the conversation | contract | `references/intake.md` |
+| A contract, transaction, or event described in words | case | `references/case-intake.md` |
+| Nothing to review (a general question) | none | Ask what is to be reviewed |
 
-**실행 규칙**:
+- The test is whether there is source text that can be cited by clause number, not whether a file exists.
+- Do not decline a review because there is no contract. If a contract exists but its text is unavailable, use the case path. The user's statements then serve as the fact references. If the wording of one clause decides an issue, ask for that clause only, not the whole contract.
+- Convert `.hwp`, `.hwpx`, `.pdf`, and `.docx` files with `scripts/to-markdown.mjs` before reading them.
 
-1. 오케스트레이터는 회계판단을 **직접 하지 않는다.** 각 단계 산출물을 가공 없이 다음
-   단계에 전달만 한다.
-2. Intake가 재질문이 필요하다고 하면 검색을 시작하지 않는다. 사용자가 답하면 원래 계약과
-   합쳐 [0]부터 다시 실행한다(두 번째 라운드는 재질문 없이 본 검토로 진행).
-3. 보충 검색은 Evidence Check의 `supplement_search`에 명시된 항목만, **최대 1회**.
-4. scan 모드는 [0]→[1]까지만 하고, [1]이 낸 앵커 문단을 `get_paragraph`로 실제 조회해
-   **실재를 확인한 뒤** `references/scan-output.md`의 형식으로 쟁점 지도를 보여준다.
-   쟁점에 걸리는 질의회신이 있으면 `get_qna`로 **본문까지 읽고** 지도에 함께 적는다 —
-   범위와 상한은 그 파일의 §1·§4-5 를 따른다.
-   존재하지 않는 키는 지도에서 제외하고 그 사실을 밝힌다. scan은 서브에이전트를 쓰지 않고
-   메인 컨텍스트에서 [0]·[1] 지침을 직접 따른다.
+## Step 3: Run the pipeline
 
-**서브에이전트 호출 방법** — memo 모드의 각 단계는 general-purpose 에이전트로 실행한다.
-프롬프트 형식(경로는 절대경로로):
+| Stage | Guide | What it does | Returns |
+|---|---|---|---|
+| 0 Intake | `intake.md` (contract path) or `case-intake.md` (case path) | Fixes the perspective, the framework, and the reporting period (on the case path also separate or consolidated statements). Extracts facts with clause or statement references | Fact sheet (JSON) |
+| 1 Issue mapping | `issue-mapping.md` | Classifies contract and event types, applies the checklists, selects issues and anchor keys | Issues (JSON) |
+| 2 Evidence retrieval | `evidence-retrieval.md` | `get_paragraph` on the anchors, then `related_qnas`, `get_qna`, and myfss | Evidence (JSON) |
+| 3 Evidence check | `evidence-check.md` | Rates strength, conflicts, and gaps. Names the supplementary searches | Check result (JSON) |
+| 4 Memo | `memo-generation.md` | Writes the memo | Memo text |
 
-- **[0] Intake — 계약서 경로**:
-  > `<references 절대경로>/intake.md`를 Read하고 그 지침을 정확히 따라 아래 계약서에서
-  > 팩트시트를 작성하라. 출력은 지침 §4의 JSON만 반환한다.
-  > 계약서 경로: <경로> (또는 변환된 마크다운 경로)
-- **[0] Intake — 사례 경로**:
-  > `<references 절대경로>/case-intake.md`를 Read하고 그 지침을 정확히 따라 아래 설명에서
-  > 사실시트를 작성하라. 출력은 지침 §5의 JSON만 반환한다.
-  > 사용자 설명(원문 그대로, 요약 금지): <설명 전문>
-- **[1] Issue Mapping**:
-  > `<references 절대경로>/issue-mapping.md`를 Read하고 그 지침을 정확히 따라 쟁점을
-  > 도출하라. 출력은 지침 §5의 JSON만 반환한다.
-  > Intake 결과: <JSON 전문>
-- **[2] Evidence**:
-  > `<references 절대경로>/evidence-retrieval.md`를 Read하고 그 지침을 정확히 따라
-  > mykifrs·myfss로 근거를 수집하라. 출력은 지침 §5의 JSON만 반환한다.
-  > Issue Mapping 결과: <JSON 전문>
-- **[3] Evidence Check**:
-  > `<references 절대경로>/evidence-check.md`를 Read하고 그 지침을 정확히 따라 근거를
-  > 검증하라. 출력은 지침 §4의 JSON만 반환한다.
-  > Issue Mapping 결과: <JSON> / Evidence 결과: <JSON>
-- **[4] Memo**:
-  > `<references 절대경로>/memo-generation.md`를 Read하고 그 지침을 정확히 따라 검토
-  > 의견서를 작성하라. 출력은 사용자에게 보여줄 본문만 반환한다.
-  > Intake: <JSON> / Issue Mapping: <JSON> / Evidence: <JSON> / Evidence Check: <JSON 또는 "생략됨(사유)">
+Rules:
 
-## 3. 인용 검증 (memo 모드 필수)
+1. The orchestrator makes no accounting judgment. It passes each stage's output to the next stage unchanged.
+2. If Intake returns `clarification_needed.required = true`, relay the questions as written and stop. Do not start any retrieval. When the user answers, combine the answer with the original input and rerun from stage 0. The second round proceeds to the review without further questions.
+3. A supplementary search covers only the items in `supplement_search` from the Evidence check, and runs once at most.
+4. `scan` runs stages 0 and 1 only, in the main context and without subagents. After stage 1, fetch the anchor paragraphs with `get_paragraph` to confirm that they exist, read the full text of the related Q&A with `get_qna`, and present the issue map as `references/scan-output.md` specifies. That guide sets how many paragraphs and Q&A to confirm. Leave out keys that do not exist and say so.
 
-검토의견서를 저장한 **직후**, 전달하기 **전에** 인용을 실재 검증한다. 기억으로 만든 문단
-번호가 검토조서에 들어가는 것이 이 스킬의 가장 위험한 실패 모드다.
+In `memo` mode, run each stage in a general-purpose subagent with this prompt, using absolute paths:
+
+> Read `<absolute path to references>/<guide>` and follow it exactly. <task> Return only <output>.
+> <inputs>
+
+| Stage | Guide | Task | Return only | Inputs |
+|---|---|---|---|---|
+| 0 Intake, contract path | `intake.md` | Build the fact sheet from the contract below. | the JSON defined under Output | Contract path, or the path of the converted Markdown |
+| 0 Intake, case path | `case-intake.md` | Build the fact sheet from the description below. | the JSON defined under Output | The user's description in full and verbatim, not summarized |
+| 1 Issue mapping | `issue-mapping.md` | Derive the issues. | the JSON defined under Output | Intake JSON in full |
+| 2 Evidence retrieval | `evidence-retrieval.md` | Retrieve the evidence from mykifrs and myfss. | the JSON defined under Output | Issue mapping JSON in full, with `framework` and `confidentiality_note` from the Intake JSON |
+| 3 Evidence check | `evidence-check.md` | Assess the evidence. | the JSON defined under Output | Intake JSON, Issue mapping JSON, and Evidence JSON |
+| 4 Memo | `memo-generation.md` | Write the review memo. | the memo text to be shown to the user | Intake, Issue mapping, Evidence, and Evidence check JSON (or "생략됨(사유)" for a skipped check) |
+
+## Step 4: Verify citations (memo mode)
+
+Right after saving the memo and before delivering it, verify that every citation exists. A paragraph number written from memory must not reach the working papers.
 
 ```bash
-EOCPA_TOKEN=<토큰> node <스킬폴더>/scripts/verify-citations.mjs <검토의견서.md>
+EOCPA_TOKEN=<token> node <skill folder>/scripts/verify-citations.mjs <memo.md>
 ```
 
-| 종료코드 | 뜻 | 대응 |
+| Exit code | Meaning | Action |
 |---|---|---|
-| 0 | 인용 전부 실재 | 전달한다 |
-| 1 | 없는 문단·회신을 인용했거나 인용이 0건 | **전달하지 않는다.** 실패한 인용을 Memo 단계로 돌려보내 해당 쟁점을 "근거 미확보"로 다시 쓰게 한다. 문단을 임의로 바꿔 끼우지 않는다 |
-| 2 | 토큰 미설정이라 검증하지 못함 | 전달하되 **"인용 검증 미수행"을 명시**한다 |
+| 0 | Every citation exists | Deliver |
+| 1 | A cited paragraph or Q&A does not exist, or no citation was found | Do not deliver. Return the failed citations to the Memo stage and have the affected issue rewritten as "근거 미확보". Do not swap in another paragraph |
+| 2 | No token, so nothing was verified | Deliver and state "인용 검증 미수행" |
 
-`EOCPA_TOKEN`이 환경에 없으면 사용자에게 요구하지 말고 exit 2 경로로 간다 — 토큰을
-대화에 노출시키지 않는다.
+If `EOCPA_TOKEN` is not set in the environment, do not ask the user for it. Take the exit code 2 route. The token must not appear in the conversation.
 
-## 4. 결과 전달
+## Step 5: Deliver
 
-파이프라인(또는 scan)이 만든 결과를 **그대로** 전달한다.
+Deliver the output of the pipeline (or of `scan`) as produced.
 
-- 요약하지 않는다. 다듬지 않는다. 결론을 보태지 않는다.
-- 스스로 아는 회계지식으로 거들지 않는다.
-- 결과가 이상하거나 근거가 빈약해 보이면 고치지 말고 그 사실을 사용자에게 말한다.
-- **memo 모드 산출물은 파일로 저장하고 경로를 알린다** — 검토의견서는 다시 열어 볼
-  문서다. 계약서가 있으면 그 폴더의 `<계약서명>-회계검토.md`, 사례 경로면 작업 폴더의
-  `<거래를 요약한 이름>-회계검토.md`.
-- **면책·주의 문구를 붙이지 않는다.** "AI가 작성한 참고 자료이며 감사인의 검토를 대체하지
-  않습니다", "담당 회계사와 상담하세요" 같은 일반 고지를 산출물 말미에 생성하지 않는다.
-  독자는 회계 전문가이고 산출물은 검토조서에 그대로 들어간다 — 정형 고지는 조서에서 군더더기다.
-  - 대신 **한계는 그 쟁점 자리에 구체적으로** 적는다. 이건 유지한다: 근거가 약한 쟁점은
-    단정하지 않고, 답이 필요한 사실은 「추가 확인이 필요한 사항」에, 조회하지 못한 영역은
-    해당 쟁점 말미에 한 줄로. 일반 고지를 지우는 것이지 한계 서술을 지우는 것이 아니다.
+- Do not summarize it, polish it, add a conclusion, or supplement it with accounting knowledge of your own.
+- If the result looks wrong or thinly supported, do not correct it. Tell the user.
+- Save the `memo` output to a file and report the path, because the memo is a document that will be reopened. Use `<contract name>-회계검토.md` in the contract's folder, or `<short name of the transaction>-회계검토.md` in the working folder on the case path.
+- Do not append a disclaimer or a general caution such as "AI가 작성한 참고 자료이며 감사인의 검토를 대체하지 않습니다" or "담당 회계사와 상담하세요". The reader is an accounting professional and the output goes into working papers as written.
+- State limitations where they apply. An issue with weak evidence is not stated as settled, a fact that needs an answer goes under 「추가 확인이 필요한 사항」, and an area that could not be retrieved is noted in one line at the end of the issue concerned.
 
-## 5. 공통 검토 원칙
+## Review principles
 
-- **관점을 먼저 고정한다.** 같은 계약도 공급자/고객, 리스이용자/리스제공자에 따라 적용
-  기준서가 다르다. 관점이 확정되지 않으면 검토를 시작하지 않는다.
-- **회계기준을 고정한다.** K-IFRS인지 일반기업회계기준인지에 따라 근거가 완전히 다르다
-  (수익: 1115호 vs 16장, 리스: 1116호 vs 13장).
-- **사례 경로는 별도·연결을 먼저 고정한다.** 같은 거래가 별도재무제표에서는 처분손익이고
-  연결재무제표에서는 자본거래인 경우가 흔하다. 정하지 못하면 검토를 시작하지 않는다.
-- **사용자가 말한 회계결론은 사실이 아니다.** "리스라서", "감자차익이 생겨서", "지배력을
-  잃어서"는 전부 검증 대상이다. 그것을 전제로 받으면 검토가 사용자의 결론을 되풀이한다.
-- **근거 위계를 지킨다**: 기준서 본문 > 적용지침(B) > 적용사례(IE) > 결론도출근거(BC) >
-  질의회신 > 감독자료. **IE·BC는 단독 결론 근거로 쓰지 않는다** — 기준서의 일부가 아니다.
-  **구 기업회계기준 시대(2011년 이전) 회신은 K-IFRS 검토에서는 배경자료이지만
-  일반기업회계기준 검토에서는 현행 해석이다** — 회계기준을 정하기 전에 지위를 정하지 않는다.
-- **검색 스니펫을 인용하지 않는다.** 인용은 `get_paragraph`의 `content_text`로만 한다.
-- **모든 회계판단에 근거 표기**: `[K-IFRS 1115 문단 35]`, `[2020-I-KQA014]`,
-  `[금감원 지적사례 ntt_id 12345]` 형식.
-- **조건부 결론 + 방향성**: "확인 필요"로 끝내지 않는다. 현재 사실 기준의 방향을 제시하고
-  결론을 바꿀 조항·사실을 명시한다.
-- **반대 해석이 실재하면 병기한다.**
-
-## 6. 실패 시
-
-| 증상 | 대응 |
+| Principle | Rule |
 |---|---|
-| mykifrs 미연결 | 검토 중단. MCP 등록 안내(README). 자체 지식으로 답하지 않는다 |
-| mykifrs 도구는 있으나 호출 실패(401·인증 오류) | 토큰 없이 등록된 것이다. 검토 중단하고 실패 메시지를 그대로 보인 뒤 토큰 등록을 안내한다. 도구가 보인다는 이유로 출발하지 않는다 |
-| myfss 미연결·호출 실패 | 진행하되 「감독 관점」을 "미수행"으로 명시 |
-| 계약서 파싱 실패 | 변환 실패 사실을 알리고 텍스트 붙여넣기를 요청. 추측하지 않는다 |
-| 사례 경로인데 사실이 너무 얇다 | `case-intake.md` §4 기준으로 **최대 3개**만 되묻는다. 계약서를 요구하지 않는다 |
-| 사례 경로인데 체크리스트가 없는 영역(법인세·주당이익 등) | 쟁점은 올리고 `anchor_gap`으로 검색 경로를 태운다. 모듈이 없다는 이유로 쟁점을 버리지 않는다 |
-| 앵커 문단 조회 실패 | 그 쟁점을 "근거 미확보"로 표기. 다른 문단으로 대체하지 않는다 |
-| 검색 0건 | 회계 용어를 한 단계 일반화해 1회 재시도 → 그래도 없으면 공백으로 보고 |
+| Fix the perspective first | The same contract falls under different standards for the supplier and the customer, or the lessee and the lessor. Do not start until the perspective is fixed. |
+| Fix one framework | K-IFRS and K-GAAP rest on different requirements (revenue: 제1115호 and 제16장; leases: 제1116호 and 제13장). |
+| Case path: fix separate or consolidated statements | The same transaction is often a gain or loss on disposal in the separate statements and an equity transaction in the consolidated statements. Do not start until this is fixed. |
+| A conclusion stated by the user is not a fact | "리스라서", "감자차익이 생겨서", and "지배력을 잃어서" are claims to be tested. Accepting them as premises makes the review repeat the user's conclusion. |
+| Evidence hierarchy | Standard paragraphs > Application Guidance (B) > Illustrative Examples (IE) > Basis for Conclusions (BC) > Q&A > supervisory material. IE and BC are not part of the standard and never support a conclusion alone. |
+| Pre-2011 Q&A | Q&A from the former Korean GAAP (기업회계기준) era is background material in a K-IFRS review and current interpretation in a K-GAAP review. Decide its status only after the framework is fixed. |
+| No snippets | Quote only `content_text` returned by `get_paragraph`. Search snippets are not quoted. |
+| Cite every accounting judgment | `[K-IFRS 1115 문단 35]`, `[회계기준원 2020-I-KQA014]`, `[금감원 지적사례 ntt_id 12345]` |
+| Conditional conclusion with a direction | Do not end with "확인 필요". Give the direction on the current facts and name the clause or fact that would change it. |
+| Opposing interpretation | Where one exists, present it alongside. |
 
-실패를 자체 지식으로 메우지 않는다. 실패는 실패로 보고한다.
+## Failure handling
+
+| Symptom | Action |
+|---|---|
+| mykifrs is not connected | Stop the review and point to the MCP registration in the README. Do not answer from memory |
+| mykifrs tools are listed but calls fail on every registration (401, authentication error) | The server is registered without a token. Stop, show the error as received, and point to the token setup. Listed tools are not a reason to start |
+| myfss is not connected, or its calls fail | Continue and state 「감독 관점」 as "미수행" |
+| The contract cannot be parsed | Report the conversion failure and ask for the text to be pasted. Do not guess |
+| Case path with insufficient facts | Ask up to three questions under the criteria in `case-intake.md` (Step 4). Do not ask for the contract |
+| Case path in an area without a checklist (earnings per share, fair value measurement, and others) | Keep the issue and route it to search with `anchor_gap`. A missing module is not a reason to drop an issue |
+| An anchor paragraph cannot be fetched | Mark the issue "근거 미확보". Do not substitute another paragraph |
+| A search returns nothing | Generalize the accounting term by one level and retry once. If it still returns nothing, report a gap |
+
+Do not cover a failure with knowledge from memory. Report it as a failure.

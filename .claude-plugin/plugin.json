@@ -1,7 +1,7 @@
 {
   "name": "accounting-review",
   "version": "0.1.0",
-  "description": "회계검토 스킬 — mykifrs(K-IFRS·일반기업회계기준 본문 + 질의회신 3,669건)와 myfss(금감원·금융위 감독자료)로 근거를 조회해 회계이슈를 판단하고 검토의견서를 작성한다. 계약서가 있으면 조항 번호로, 없으면 설명한 사실관계로 검토한다. scan(쟁점 지도) / memo(5단계 파이프라인) 모드.",
+  "description": "Accounting review skill for K-IFRS and K-GAAP (일반기업회계기준). Retrieves standard paragraphs and 3,669 official Q&A from mykifrs and FSS/FSC supervisory material from myfss, identifies the accounting issues in a contract or a described transaction, and writes a review memo (회계검토의견서) in Korean. Facts are cited by clause number when a contract is provided and by the user's statements otherwise. Modes: scan (issue map) and memo (five-stage pipeline).",
   "author": {
     "name": "eocpa.kr",
     "email": "contact@eocpa.kr",
@@ -38,8 +38,8 @@
   "userConfig": {
     "token": {
       "type": "string",
-      "title": "eocpa token (필수)",
-      "description": "https://eocpa.kr/token 에서 발급. MyDART·MyKIFRS·MyFSS 공용 토큰 하나로 두 서버가 함께 열립니다. 도구 호출에 필수이며(없으면 401), 목록 조회만 자격 없이 됩니다.",
+      "title": "eocpa token (required)",
+      "description": "Issued at https://eocpa.kr/token. One token is shared by MyDART, MyKIFRS, and MyFSS and authenticates both servers. Tool calls require it and return 401 without it; only tool listing works without a token.",
       "sensitive": true,
       "required": true
     }

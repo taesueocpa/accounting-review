@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "계약서 변환·인용 검증 스크립트. kordoc 은 hwp·hwpx·pdf 변환에만 필요하다(없어도 인용 검증은 동작한다).",
+  "description": "Contract conversion and citation check scripts. kordoc is needed only to convert hwp, hwpx, pdf, and docx files; the citation check runs without it.",
   "scripts": {
     "verify": "node verify-citations.mjs",
     "convert": "node to-markdown.mjs"
