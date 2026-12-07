@@ -7,7 +7,7 @@
       "name": "accounting-review",
       "source": "./",
       "description": "Identifies the accounting issues in a contract or a described transaction under K-IFRS or K-GAAP (일반기업회계기준) and writes an evidence-based review memo in Korean (scan and memo modes, contract and case paths)",
-      "version": "0.2.0"
+      "version": "0.2.1"
     }
   ]
 }

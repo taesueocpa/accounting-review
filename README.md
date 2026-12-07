@@ -11,7 +11,7 @@ A Claude Code skill that reviews a contract or a described transaction under K-I
 
 - Input: a contract file (`.hwp`, `.hwpx`, `.pdf`, `.docx`, `.md`, `.txt`), pasted contract text, or a description of a transaction or event.
 - Output: Korean. `scan` returns an issue map in the conversation, and `memo` saves a memo file.
-- Evidence: [mykifrs](https://github.com/taesueocpa/mykifrs-mcp) for standards and Q&A, [myfss](https://github.com/taesueocpa/myfss-mcp) for supervisory material. Both require an eocpa token.
+- Evidence: [mykifrs](https://github.com/taesueocpa/mykifrs-mcp) for standards and Q&A (required), [myfss](https://github.com/taesueocpa/myfss-mcp) for supervisory material (optional; without it the memo marks 「감독 관점」 as 미수행). Both use the same eocpa token.
 - Language: the skill's instructions are in English. The issue checklists are in Korean because they follow the wording of the Korean standards.
 
 ## Design
@@ -153,7 +153,7 @@ accounting-review/
 
 | Server | Content |
 |---|---|
-| [mykifrs](https://github.com/taesueocpa/mykifrs-mcp) | Paragraph-level text of K-IFRS, K-GAAP, auditing standards, ICFR (내부회계관리제도) standards, and KSSB standards, and 3,669 Q&A from KASB, the FSS, the expedited Q&A process (신속처리질의), and the IFRS Interpretations Committee |
+| [mykifrs](https://github.com/taesueocpa/mykifrs-mcp) | Paragraph-level text of K-IFRS, K-GAAP, auditing standards, ICFR (내부회계관리제도) standards, and KSSB standards, and Q&A from KASB, the FSS, the expedited Q&A process (신속처리질의), and the IFRS Interpretations Committee |
 | [myfss](https://github.com/taesueocpa/myfss-mcp) | Eleven boards of FSS and FSC accounting and disclosure material from 2010 onward, including supervisory guidance (감독지침), audit review findings (심사·감리 지적사례), and model note disclosures (주석공시 모범사례) |
 
 ## License

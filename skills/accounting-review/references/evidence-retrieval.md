@@ -11,12 +11,12 @@ mykifrs (standards and Q&A):
 | Purpose | Tool | Parameters |
 |---|---|---|
 | Paragraph text with neighbouring paragraphs and related Q&A | `get_paragraph` | `unique_key`, `context` (default 2) |
-| Paragraph search | `search_standards` | `query`, `std_num?`, `limit?` |
+| Paragraph search | `search_standards` | `query`, `category?`, `std_num?`, `limit?` |
 | Q&A search | `search_qnas` | `query`, `limit?` |
 | Full text of a Q&A | `get_qna` | `doc_number` or `qna_key` |
 | Standards in the corpus | `list_standards` | `category?` |
 
-myfss (supervisory material):
+myfss (supervisory material, optional):
 
 | Purpose | Tool | Parameters |
 |---|---|---|
@@ -26,7 +26,7 @@ myfss (supervisory material):
 
 ## Step 1: Fetch the anchor paragraphs
 
-Call `get_paragraph` with `context=2` for every key in `issue.anchors`. Record a key that fails in `anchor_misses`. Never substitute another paragraph for it.
+Call `get_paragraph` with `context=2` for every key in `issue.anchors`. A key can carry a `-N` suffix: if a miss returns `similar` candidates, retry once with the candidate whose `para_num` equals the paragraph number asked for. Record a key that still fails in `anchor_misses`. Never substitute another paragraph for it.
 
 The anchors are the primary route because the keys in the checklists were confirmed to exist and point at the requirement paragraphs. A keyword search depends on the wording of the query and also returns Basis for Conclusions (BC) and Illustrative Examples (IE) paragraphs.
 
@@ -36,13 +36,15 @@ Call `get_qna` for the `related_qnas` in each Step 1 response. This is the prima
 
 ## Step 3: Search for supplementary paragraphs
 
-Run `search_standards` only when `anchor_gap` is true or the anchors are not sufficient. Call `get_paragraph` again with the `unique_key` of each hit before using it.
+Run `search_standards` only when `anchor_gap` is true or the anchors are not sufficient. Use only hits with `kind: "paragraph"`: other kinds carry a `material_key`, not a `unique_key`, and are not paragraphs. Passing `std_num`, or `category` (`kgaap` for 일반기업회계기준), returns paragraphs only. Call `get_paragraph` again with the `unique_key` of each hit before using it.
 
 ## Step 4: Search for supplementary Q&A
 
-Run `search_qnas` with `issue.search_terms.qnas`.
+Run `search_qnas` with `issue.search_terms.qnas`. Use only results with `kind: "qna"` and read each with `get_qna`. Results with `kind` `tf` or `qc` are meeting summaries keyed by `material_key`, not Q&A. Do not pass them to `get_qna` and do not cite them as Q&A.
 
 ## Step 5: Retrieve supervisory material
+
+If myfss is not connected (stated in the inputs, or `search_documents` is not listed or fails with an authentication error), skip this step. Do not retry. Record one entry in `gaps`: "감독자료 미수행(myfss 미연결)". Do not record a per-issue supervision gap, and set `supervision` to 0 in `by_issue`.
 
 Run `search_documents` with `issue.search_terms.supervision`, then `get_document`.
 
@@ -51,7 +53,7 @@ Run `search_documents` with `issue.search_terms.supervision`, then `get_document
 | `board` | The parameter takes an English key and the response shows a Korean label. Do not feed a response value back as a parameter. Useful keys: `sanction_case` (심사·감리 지적사례), `guidance` (감독지침), `modelnotes` (주석공시 모범사례), `icfr`, `extaudit` |
 | `topics` | Exact match, so use a value from `list_tags` as written. Most accounting issues are grouped under the single topic `"회계기준·K-IFRS"`, so `query` is the more precise filter |
 | Quotation | Quote `body` from `get_document`. `summary` and `snippet` are for locating a document |
-| Unparsed attachments | An attachment with `parsed: false` is not in `body`. If the body is empty, record that fact |
+| Unparsed attachments | An attachment with `parsed: false` is not in `body`. If `body` is "(본문 없음)", record that the document has no retrievable text and do not quote it. If `truncated` is true, continue with `offset_chars` before quoting |
 
 ## Step 6: Map the evidence to the issues
 

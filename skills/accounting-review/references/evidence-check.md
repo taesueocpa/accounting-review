@@ -42,7 +42,7 @@ Apply the following to each Q&A.
 
 ## Step 5: Attribute misses and gaps
 
-Attribute each entry of `anchor_misses` and `gaps` to its issue, and reflect it in that issue's `strength` and `note`.
+Attribute each entry of `anchor_misses` and `gaps` to its issue, and reflect it in that issue's `strength` and `note`. A gap that says only that supervisory material was not retrieved because myfss is not connected is not attributed to an issue and does not lower `strength`. State it once in `confidence_note`, and leave `supplement_search[].terms.supervision` empty.
 
 ## Step 6: Request supplementary searches
 

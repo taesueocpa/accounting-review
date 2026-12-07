@@ -15,7 +15,7 @@ Map `contract_types` and `event_types` to module sets with `checklists/routing.m
 
 ## Step 2: Read the checklists
 
-Read the checklist of every selected module.
+Read `checklists/<module>.md` for every selected module (for example `checklists/1115-revenue.md`). The module id is the file name.
 
 ## Step 3: Match the checklist rows to the facts
 
@@ -41,7 +41,7 @@ Do not inflate the number of issues. An issue added for form consumes the eviden
 
 Every item in `user_conclusions` becomes an issue, with the judgment itself as the issue. For "리스라서 사용권자산을 잡았다" the issue is whether the arrangement is a lease. For "감자차익이 생겼다" the issue is the classification of that amount within equity. If the user's conclusion is accepted as a premise, the review only repeats it.
 
-Accounting already applied is the exception. "전기에 사용권자산으로 계상했다" is a fact and stays in `facts`. Whether that accounting was appropriate is a separate issue, and depending on the conclusion the `error-policy` module is added.
+Accounting already applied is the exception. "전기에 사용권자산으로 계상했다" is a fact and stays in `facts`. Whether that accounting was appropriate is a separate issue, and depending on the conclusion the `error-policy` event type is added to `event_types`, which brings in its module set from `checklists/routing.md` (`cross-cutting`, `disclosure`, `1012-income-tax`, plus the module of the transaction in error).
 
 ## Step 5: Attach anchor keys and search terms
 

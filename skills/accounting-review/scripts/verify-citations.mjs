@@ -16,7 +16,7 @@
  *
  * Recognized citation formats (one paragraph or document per bracket):
  *   [K-IFRS 1115 문단 35]      [K-IFRS 제1116호 문단 B34]
- *   [일반기업회계기준 16장 문단 16.10]
+ *   [일반기업회계기준 16장 문단 16.10]   [일반기업회계기준 16장 문단 실16.19]
  *   [회계기준원 2020-I-KQA014]  [금융감독원 금감원2007-014]  [신속처리질의 SSI-35609]
  */
 import { readFileSync } from "node:fs";
@@ -33,7 +33,7 @@ const text = readFileSync(file, "utf8");
 // ── Citation extraction ──────────────────────────────────────────
 /** Standard paragraph -> unique_key. Paragraph numbers are not digits only (B34, IE325, 6.1.1, 한129.1, 20A). */
 const paraRe = /\[(?:K-IFRS|한국채택국제회계기준)\s*(?:제)?(\d{4})(?:호)?\s*문단\s*([A-Za-z가-힣]*[\d.]+[A-Za-z]?)\]/g;
-const gaapRe = /\[일반기업회계기준\s*(?:제)?(\d{1,2})(?:장)?\s*문단\s*([\d.]+)\]/g;
+const gaapRe = /\[일반기업회계기준\s*(?:제)?(\d{1,2})(?:장)?\s*문단\s*([A-Za-z가-힣]*[\d.]+[A-Za-z]?)\]/g;
 const qnaRe = /\[(?:회계기준원|금융감독원|신속처리질의|IFRS 해석위원회[^\]]*)\s+([A-Za-z0-9가-힣\-.]+)\]/g;
 
 const paragraphs = new Map(); // unique_key -> citation as written in the memo
@@ -77,7 +77,11 @@ const bad = [];
 const results = await Promise.allSettled([
   ...[...paragraphs.keys()].map(async (key) => {
     const r = await call("get_paragraph", { unique_key: key, context: 0 });
-    if (r.error) bad.push(`paragraph ${key}: ${r.error}  <- ${paragraphs.get(key)}`);
+    // A key can carry a "-N" suffix on the server ("1109-B2.7" is stored as "1109-B2.7-1"). The miss then
+    // returns `similar` candidates; one whose para_num equals the cited number means the paragraph exists.
+    const para = key.slice(key.indexOf("-") + 1);
+    const exists = Array.isArray(r.similar) && r.similar.some((s) => String(s.para_num) === para);
+    if (r.error && !exists) bad.push(`paragraph ${key}: ${r.error}  <- ${paragraphs.get(key)}`);
   }),
   ...[...qnas.keys()].map(async (num) => {
     const r = await call("get_qna", { doc_number: num });

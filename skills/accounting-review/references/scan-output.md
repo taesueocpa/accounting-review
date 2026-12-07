@@ -36,7 +36,7 @@ Collect candidates from three sources only:
 
 1. `related_qnas` in the `get_paragraph` responses, which costs no additional call
 2. A Q&A that a checklist names as directly addressing the issue
-3. One `search_qnas` call, for the single highest-priority issue
+3. One `search_qnas` call, for the single highest-priority issue. Take only results with `kind: "qna"`. Results with `kind` `tf` or `qc` are meeting summaries, not Q&A
 
 Do not search more widely. A scan is not where evidence is gathered. Read the full text of each selected candidate with `get_qna`. A Q&A that was not read is not listed. If there are no candidates, skip this step.
 
